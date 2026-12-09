@@ -18,7 +18,9 @@ def main():
     if not limpio.endswith("\n"):
         limpio += "\n"
     if limpio != texto:
-        p.write_text(limpio, encoding="utf-8")
+        # newline="\n": en Windows, write_text escribiria CRLF y cambiaria el hash de los
+        # ficheros que llevan manifiesto (ver .gitattributes).
+        p.write_text(limpio, encoding="utf-8", newline="\n")
     return 0
 
 

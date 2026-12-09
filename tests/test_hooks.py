@@ -130,6 +130,16 @@ def test_hook_formato_quita_espacios_finales_y_anade_salto_final(tmp_path):
     assert fichero.read_text(encoding="utf-8") == "x = 1\ny = 2\n"
 
 
+def test_hook_formato_escribe_saltos_de_linea_lf(tmp_path):
+    """En Windows, write_text escribe CRLF por defecto y cambiaria el hash de un agente."""
+    fichero = tmp_path / "agente.py"
+    fichero.write_bytes(b"x = 1   \r\ny = 2\r\n")
+
+    ejecutar_hook(HOOK_FORMATO, {"file_path": str(fichero)})
+
+    assert fichero.read_bytes() == b"x = 1\ny = 2\n"
+
+
 def test_hook_formato_no_toca_ficheros_que_no_son_python(tmp_path):
     fichero = tmp_path / "notas.md"
     fichero.write_text("texto   ", encoding="utf-8")
