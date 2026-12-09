@@ -66,6 +66,18 @@
       },
       "desbloqueada": false,
       "sellada": "2026-11-24T16:44:42+00:00"
+    },
+    "S5": {
+      "estado": "sellada",
+      "pistas": 0,
+      "intentos": 1,
+      "predicciones": {
+        "aciertos": 1,
+        "total": 1
+      },
+      "desbloqueada": true,
+      "sellada": "2026-11-30T14:38:47+00:00",
+      "motivo_desbloqueo": "S5-02 falla por el commit 3c6b882 de S3, que lleva refactor en el titulo pero no toca el legado. En S5 la caracterizacion (commit 76, 765bba1) precede a todo cambio del legado (commit 82, 91caa6a). Detalle en labs/S5-legado/bitacora.md"
     }
   },
   "creado": "2026-10-21T07:23:06+00:00"
