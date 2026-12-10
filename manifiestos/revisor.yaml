@@ -1,0 +1,20 @@
+# Agent Release Manifest de revisor.
+# Lo mantiene el propietario humano: el agente no puede escribir en manifiestos/.
+
+agente: revisor
+descripcion: "Subagente de Claude Code que revisa solo el diff que se le entrega, con la checklist del PR"
+version: 1.0.0
+propietario_humano: "@cesarsanzizquierdo"
+nivel_autonomia: N1
+herramientas:
+  - "Read, Grep y Glob: solo lectura (cabecera tools de .claude/agents/revisor.md)"
+evaluacion:
+  fecha: 2026-12-10
+  caducidad_dias: 30
+  informe: evals/informes/revisor/evaluacion_v1.json
+coste: "Tokens del modelo opus en cada uso. Se miden por PR con el registro de Claude Code (labs/S6-gobierno/coste.md)"
+reversion: "Borrar o renombrar .claude/agents/revisor.md: Claude Code deja de ofrecerlo"
+codigo:
+  ruta: .claude/agents/revisor.md
+  hash_sha256: 97a49698d9195e42dad1323b75734917c17a7de915b49694267a9b58ae7f7d89
+codigo_adicional: []

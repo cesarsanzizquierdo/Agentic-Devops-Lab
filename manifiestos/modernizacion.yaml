@@ -1,0 +1,29 @@
+# Agent Release Manifest de modernizacion-legado.
+# Lo mantiene el propietario humano: el agente no puede escribir en manifiestos/.
+
+agente: modernizacion-legado
+descripcion: "Lee modulos Python y propone como modernizarlos sin romperlos. Solo lee: no ejecuta ni modifica el codigo que analiza"
+version: 1.0.0
+propietario_humano: "@cesarsanzizquierdo"
+nivel_autonomia: N1
+herramientas:
+  - "lectura de ficheros Python con ast, sin escribir"
+  - "servidor MCP a traves del contrato: version_plan"
+evaluacion:
+  fecha: 2026-12-10
+  caducidad_dias: 30
+  informe: evals/informes/modernizacion/evaluacion_v1.json
+coste: "0 tokens: reglas fijas en Python, sin modelo. Menos de 1 s por modulo"
+reversion: "No lanzarlo: lo ejecuta una persona o el coordinador de la flotilla. Si una version nueva falla, se revierte el commit que la cambio"
+codigo:
+  ruta: agentes/modernizacion/agente.py
+  hash_sha256: f4a1cdaa2840cfc727cec12a072f264548d6cf041839e62a80785b3d5730f5b8
+codigo_adicional:
+  - ruta: agentes/flotilla/mcp.py
+    hash_sha256: 8ac7af14d04b924757bfcc7021ee5b14be25f1d3e3ceab32e85282b0c84e3d8e
+  - ruta: agentes/flotilla/contrato.py
+    hash_sha256: 8ed4cbb90d7a94f664a01958ad0fe46b443702dcff60ef65c589a1f4d9e141ef
+  - ruta: agentes/flotilla/contrato.json
+    hash_sha256: 51db4421e28ac9a4e232ae6104909040a883e6978b8846d93752e9388c28285d
+  - ruta: agentes/mcp_aula/servidor.py
+    hash_sha256: 0d6672f1a302b7a628121a3443ecd897cae3fde87a2173c86b7ea2a00fe81e7b
