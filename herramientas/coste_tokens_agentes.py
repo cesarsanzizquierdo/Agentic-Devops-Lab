@@ -6,9 +6,9 @@ Que se mide, que se estima y que se simula:
   estimado  que tokens son de cada PR: los de los mensajes entre el commit del que sale la rama
             y su ultimo commit.
   simulado  el coste en USD a precio publico de la API: lo que pagaria una empresa que paga por
-            uso. Con la suscripcion Pro (20 USD al mes) no hay factura por token, asi que el coste
-            real es la cuota del mes repartida segun la parte del PR en el gasto de ese mes. Es una
-            cota superior: la cuota cubre tambien el chat web, que no esta en el registro.
+            uso. Es la unica cifra en USD: con la suscripcion Pro la cuota es fija y un PR mas no
+            cuesta nada, y repartir la cuota entre los PRs da una cifra que cambia con todo lo que
+            se usa despues en el mismo mes.
 
 Uso:
     python herramientas/coste_tokens_agentes.py --rama S6-coste-tokens --base origin/main
@@ -22,7 +22,7 @@ import json
 import re
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -44,7 +44,6 @@ PRECIOS_USD_POR_MILLON = {
     },
 }
 TIPOS_DE_TOKEN = ("entrada", "salida", "cache_5m", "cache_1h", "lectura_cache")
-CUOTA_PRO_USD_MES = 20.0
 
 
 def carpeta_de_registros() -> Path:
@@ -141,36 +140,6 @@ def coste_api(totales: dict) -> float:
     return coste
 
 
-def primer_dia_del_mes(momento: datetime) -> datetime:
-    return momento.astimezone(timezone.utc).replace(day=1, hour=0, minute=0, second=0,
-                                                    microsecond=0)
-
-
-def primer_dia_del_mes_siguiente(inicio: datetime) -> datetime:
-    if inicio.month == 12:
-        return inicio.replace(year=inicio.year + 1, month=1)
-    return inicio.replace(month=inicio.month + 1)
-
-
-def coste_real_pro(mensajes: list, desde: datetime, hasta: datetime) -> float:
-    """La cuota Pro repartida mes a mes: en cada mes que toca el PR, la parte de su coste API.
-
-    Mes a mes porque un PR que cruza de un mes a otro paga una parte de cada cuota, y nunca mas
-    de la cuota entera de un mes.
-    """
-    total = 0.0
-    inicio = primer_dia_del_mes(desde)
-    while inicio <= hasta:
-        siguiente = primer_dia_del_mes_siguiente(inicio)
-        fin = siguiente - timedelta(microseconds=1)
-        coste_del_mes = coste_api(sumar(mensajes, inicio, fin))
-        coste_del_pr = coste_api(sumar(mensajes, max(desde, inicio), min(hasta, fin)))
-        if coste_del_mes > 0:
-            total += CUOTA_PRO_USD_MES * coste_del_pr / coste_del_mes
-        inicio = siguiente
-    return total
-
-
 def medir(mensajes: list, desde: datetime, hasta: datetime) -> dict:
     totales = sumar(mensajes, desde, hasta)
     tokens = 0
@@ -180,7 +149,6 @@ def medir(mensajes: list, desde: datetime, hasta: datetime) -> dict:
     return {
         "desde": desde.isoformat(), "hasta": hasta.isoformat(), "tokens": tokens,
         "tokens_por_modelo": totales, "coste_api_usd": round(coste, 2),
-        "coste_real_pro_usd": round(coste_real_pro(mensajes, desde, hasta), 2),
         "fuente_precios": FUENTE_PRECIOS,
     }
 
@@ -194,7 +162,6 @@ def bloque_markdown(medida: dict) -> str:
         "",
         "- Tokens: %d" % medida["tokens"],
         "- Coste equivalente API (USD): %.2f" % medida["coste_api_usd"],
-        "- Coste real con Claude Pro (USD): %.2f" % medida["coste_real_pro_usd"],
         "- Ventana: %s a %s (UTC)" % (desde.strftime("%Y-%m-%d %H:%M"), hasta.strftime("%Y-%m-%d %H:%M")),
         "",
         "Medido con `herramientas/coste_tokens_agentes.py` sobre el registro local de Claude Code "
