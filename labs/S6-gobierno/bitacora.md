@@ -170,9 +170,11 @@ uno de los argumentos de `n4.md`.
 
 **Manifiestos.** Hay uno por agente en `manifiestos/`. Los mantiene el propietario humano,
 `@cesarsanzizquierdo`, el mismo que figura para `manifiestos/` en `.github/CODEOWNERS`. El agente
-no puede escribir en esa carpeta: `.claude/settings.json` la tiene en `deny` y
-`herramientas/hook_rutas.py` bloquea cualquier escritura. Si el vigilado pudiera escribir su
-propio permiso, el manifiesto no gobernaria nada.
+no puede escribir en esa carpeta con las herramientas de edicion de Claude Code (Edit, Write...):
+`.claude/settings.json` la tiene en `deny` y `herramientas/hook_rutas.py` bloquea esas escrituras.
+Una escritura por Bash no la para ni el `deny` ni el hook: depende de que Claude Code pida permiso
+para ese comando (ver "Limites conocidos"). Si el vigilado pudiera escribir su propio permiso, el
+manifiesto no gobernaria nada.
 
 | Manifiesto | Agente | Nivel | Ficheros con hash | Informe |
 |---|---|---|---|---|
@@ -257,11 +259,13 @@ version evaluada, no solo que el agente funcione.
 
 Captura: `labs/S6-gobierno/evidencia_gate_pr38_bloqueado.png`.
 
-**Un detalle del resultado.** En este caso `comprobar_manifiestos.py` da OK: su comprobacion C
-compara el informe con el manifiesto, y ninguno de los dos cambio. El hash del fichero principal
-lo detecta el validador de la plantilla, y por eso el gate ejecuta los dos scripts y basta con que
-falle uno. Si el cambio hubiera sido en `agentes/flotilla/mcp.py` (un fichero adicional de
-triaje), lo habria detectado la comprobacion B.
+**Un detalle del resultado.** El error lo da el validador de la plantilla, que es el que mira el
+hash del fichero principal. `comprobar_manifiestos.py` no llego a ejecutarse en el CI: el primer
+`|| exit 1` cortaba el paso. Ejecutado en local da OK, porque su comprobacion C compara el informe
+con el manifiesto y ninguno de los dos cambio. Si el cambio hubiera sido en
+`agentes/flotilla/mcp.py` (un fichero adicional de triaje), lo habria detectado su comprobacion B.
+Desde la revision de mas abajo, el gate ejecuta siempre los dos scripts y falla si falla
+cualquiera, asi se ven todos los errores a la vez.
 
 **La imagen OCI se construye, pero no se publica.** En la captura, "Build y publicacion de imagen
 OCI" aun se estaba ejecutando ("1 in progress"), y al terminar salio en verde aunque el gate
@@ -292,3 +296,42 @@ El detalle esta en `labs/S6-gobierno/autonomia.md`.
 - **Ejemplo:** si alguien anadiera `Edit` al revisor, su manifiesto seguiria diciendo N1, pero
   `test_el_revisor_tiene_exactamente_sus_herramientas` fallaria y el hook de tests bloquearia el
   commit.
+
+## Coste en tokens: que se mide, que se estima y que se simula
+
+`herramientas/coste_tokens_agentes.py` calcula el coste de un PR con el registro local de Claude
+Code (`~/.claude/projects/<proyecto>/`, la sesion principal y sus subagentes):
+
+| Dato | Como se obtiene |
+|---|---|
+| Tokens | **medidos**: el `usage` de cada mensaje del modelo, contado una sola vez aunque aparezca en varias lineas, separado en entrada, salida, escritura de cache (5 min y 1 h) y lectura de cache |
+| Que tokens son de cada PR | **estimado**: los de los mensajes entre el commit del que sale la rama y su ultimo commit |
+| Coste equivalente API | **simulado**: tokens x precio publico por millon de cada modelo, lo que pagaria una empresa que paga por uso. Los precios estan en el script, con su fuente y fecha |
+| Coste real | la cuota de Claude Pro (20 USD/mes) repartida segun la parte del PR en el gasto del mes. Es una cota superior: la cuota cubre tambien el chat web, que no esta en el registro |
+
+Ejemplo real: el PR #39 consumio 12,6 M de tokens (casi todo lectura de cache del contexto), es
+decir, 6,69 USD a precio de API y 4,20 USD de la cuota Pro de diciembre. Los agentes deterministas
+(conformidad, triaje, modernizacion y coordinador) cuestan 0 tokens: no usan modelo.
+
+Limite: el registro es local, asi que el CI no puede recalcularlo. El dato llega al PR en el bloque
+"## Coste" de su descripcion, que genera el propio script.
+
+## Revision de S6 a mitad de estacion y correcciones
+
+Antes de las tareas 4 a 6 se paso el subagente `revisor` (Opus) sobre los PRs #33 a #39. Su
+veredicto fue "aprobar con cambios". Lo que se hizo con cada hallazgo:
+
+| Hallazgo | Que se hizo |
+|---|---|
+| El gate no limitaba los 30 dias: la plantilla lee `caducidad_dias` del manifiesto, y con 365 (o una fecha futura) la evaluacion no caducaba | **Arreglado** en `comprobar_manifiestos.py` (`comprobar_vigencia`), con un test para cada caso |
+| En el CI, `comprobar_manifiestos.py` no se ejecutaba si fallaba la plantilla | **Arreglado**: el gate ejecuta siempre los dos scripts y falla si falla cualquiera |
+| Frases que decian mas que el codigo: "main exige revision humana", "solo escribe en `ciclo/`", "el hook bloquea cualquier escritura" y "en el #38 comprobar da OK" | **Corregidas** en `autonomia.md` y en esta bitacora |
+| Faltaban tests de algunos casos de error y otros detalles menores | Descartados por su poco valor en un proyecto de entrenamiento |
+
+**Limites conocidos**, que se desarrollan en `n4.md`:
+- Al coordinador le falta el hash de `agentes/mcp_aula/servidor.py`, que usa a traves de
+  `contrato.py`: si cambia el servidor, el gate no obliga a reevaluarlo.
+- El informe de evaluacion prueba coherencia, no autenticidad: se genera en local y se podria
+  editar a mano en el mismo PR que el manifiesto.
+- Un check en verde no caduca: un PR que salio en verde el dia 29 se puede mergear el dia 40.
+- Las escrituras por Bash no las para ni el `deny` ni el hook de rutas.

@@ -67,7 +67,8 @@ def test_coordinador_n2_ningun_workflow_lo_lanza():
         assert "agentes/flotilla/coordinador.py" not in texto, workflow.name
 
 
-def test_coordinador_n2_solo_graba_en_la_carpeta_del_ciclo():
+def test_coordinador_n2_por_defecto_graba_en_la_carpeta_del_ciclo():
+    """Por defecto; quien lo lanza puede elegir otra carpeta con --salida."""
     assert coordinador.SALIDA_DEL_CICLO == RAIZ / "labs" / "S4b-flotilla" / "ciclo"
 
 
