@@ -1,0 +1,12 @@
+# Finales de linea LF tambien en el disco para los ficheros que llevan hash en un manifiesto.
+#
+# Por que: este repositorio se usa en Windows con core.autocrlf=true. Git guarda LF, pero en el
+# disco escribe CRLF, y el hash sha256 de un mismo fichero sale distinto en el disco (CRLF) que en
+# el CI (LF). Con estas reglas el fichero es igual byte a byte en los dos sitios y el hash coincide.
+#
+# Regla: todo fichero cuyo hash aparezca en manifiestos/ tiene que estar cubierto aqui.
+# Detalle en labs/S6-gobierno/bitacora.md, seccion "Finales de linea y hashes".
+
+agentes/** text eol=lf
+.claude/agents/*.md text eol=lf
+herramientas/conformidad_pr.py text eol=lf

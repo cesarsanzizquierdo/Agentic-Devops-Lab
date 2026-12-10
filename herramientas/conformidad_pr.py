@@ -5,7 +5,7 @@ El PR declara en su descripcion que spec implementa:
     AULA_CRITERIOS: CA-05, CA-06
 
 El script saca del diff los ficheros que cambian, se los pasa al agente y escribe el
-veredicto en Markdown. El workflow .github/workflows/conformidad.yml lo publica en el PR.
+veredicto en Markdown. El workflow .github/workflows/conformidad_pr.yml lo publica en el PR.
 
 Codigos de salida: 0 conforme, 1 no conforme, 2 el PR no declara spec, 3 fallo.
 """
