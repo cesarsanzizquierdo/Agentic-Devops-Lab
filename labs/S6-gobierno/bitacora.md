@@ -307,7 +307,14 @@ Code (`~/.claude/projects/<proyecto>/`, la sesion principal y sus subagentes):
 | Tokens | **medidos**: el `usage` de cada mensaje del modelo, contado una sola vez aunque aparezca en varias lineas, separado en entrada, salida, escritura de cache (5 min y 1 h) y lectura de cache |
 | Que tokens son de cada PR | **estimado**: los de los mensajes entre el commit del que sale la rama y su ultimo commit |
 | Coste equivalente API | **simulado**: tokens x precio publico por millon de cada modelo, lo que pagaria una empresa que paga por uso. Los precios estan en el script, con su fuente y fecha |
-| Coste real | la cuota de Claude Pro (20 USD/mes) repartida mes a mes segun la parte del PR en el gasto de cada mes; un PR que cruza de mes paga una parte de cada cuota. Es una cota superior: la cuota cubre tambien el chat web, que no esta en el registro. Y solo es definitiva cuando el mes se cierra: mientras el mes sigue en curso, cada uso nuevo reduce la parte de los PRs anteriores |
+
+**Por que solo a precio de API, y no con la suscripcion Pro.** Con Pro se pagan 20 USD al mes
+fijos: mientras no se llegue al limite de uso, un PR mas no cuesta nada. Se probo a repartir la
+cuota segun la parte de cada PR en el gasto del mes, pero esa cifra no es estable: el PR 7 salio a
+4,47 USD y una hora despues a 4,40, porque todo lo que se usa despues en el mismo mes reduce la
+parte de los PRs anteriores. El coste equivalente API, en cambio, solo depende de los tokens del PR
+y de los precios publicos, asi que no cambia. Como contexto: en noviembre el uso equivalia a
+230,91 USD a precio de API, por los 20 USD de la cuota.
 
 Ejemplo real: el PR #39 consumio 12,6 M de tokens (casi todo lectura de cache del contexto), es
 decir, 6,69 USD a precio de API. Los agentes deterministas (conformidad, triaje, modernizacion y
@@ -334,7 +341,7 @@ que los arreglos anteriores resuelven lo senalado y encontro dos cosas en el scr
 | Hallazgo | Que se hizo |
 |---|---|
 | La lectura de cache de Opus 5.5 y Sonnet 5.5 no sigue el x0,1 habitual | **Correcto**: la referencia oficial da x0,05 (0,20 y 0,10 USD por millon). Se aclaro el comentario de los precios |
-| El coste real de un PR que cruza de un mes a otro podia salir mayor que la cuota entera | **Arreglado**: la cuota se reparte mes a mes, con un test. Afectaba al PR #33 (del 26-11 al 09-12) |
+| El coste real de un PR que cruza de un mes a otro podia salir mayor que la cuota entera | **Arreglado** con un reparto mes a mes y despues **retirado**: el coste con la cuota Pro ya no se calcula (ver "Coste en tokens") |
 
 **Limites conocidos**, que se desarrollan en `n4.md`:
 - Al coordinador le falta el hash de `agentes/mcp_aula/servidor.py`, que usa a traves de
