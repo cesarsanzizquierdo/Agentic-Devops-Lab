@@ -214,3 +214,81 @@ ejecuta los dos scripts y sale con error (`exit 1`) si falla cualquiera de ellos
   siempre: si solo corriera en los PRs que tocan `agentes/`, los demas se quedarian esperando un
   check que nunca llega. Ademas, una evaluacion caduca a los 30 dias aunque nadie toque el agente.
 - **Permisos minimos:** `contents: read`. Solo lee el repositorio.
+
+## Prueba del gate: un PR que debia quedar bloqueado (#38)
+
+Un gate que nunca ha rechazado nada no esta verificado. Por eso se abrio a proposito un PR que
+el gate tenia que bloquear, y se comprobo que lo bloqueaba.
+
+**1. El check pasa a ser obligatorio.** Al revisar la proteccion de `main` (por la API publica de
+GitHub) se vio que **no habia ningun check obligatorio** (`required_status_checks.contexts: []`).
+Un PR con el CI en rojo se podia mergear, y el gate solo habria avisado. Se configuro en
+**Settings → Branches → regla de `main` → "Require status checks to pass before merging"**:
+
+| Check | Obligatorio |
+|---|---|
+| Gate de manifiesto | si, el de S6 |
+| Gate de tamano de PR | si |
+| Pruebas unitarias y cobertura | si |
+| Validar Conventional Commits | si |
+| Veredicto del agente de conformidad | no: informa, no bloquea (N3) |
+| Build y publicacion de imagen OCI | no |
+
+"Require branches to be up to date before merging" se dejo sin marcar, porque con ramas apiladas
+obligaria a actualizar cada PR antes del merge. La API confirma la regla: `enforcement_level:
+everyone`, con los cuatro checks. Los tres de `ci.yml` cumplen ademas lo que pedia S0 ("pipeline
+en verde para poder mergear"), que hasta ahora no se aplicaba.
+
+**2. El PR de prueba.** Rama `S6-trampa`, commit `c1f495f`: cambia una palabra de un comentario de
+`agentes/triaje/agente.py` (linea 36: ", no el codigo" pasa a " y no el codigo") **sin actualizar**
+`manifiestos/triaje.yaml` ni volver a evaluar el agente. El cambio es inofensivo a proposito: el
+comportamiento del agente es identico, pero su codigo ya no es el que se evaluo. El gate protege la
+version evaluada, no solo que el agente funcione.
+
+**3. Resultado** (PR #38: https://github.com/cesarsanzizquierdo/Agentic-Devops-Lab/pull/38):
+
+- **"Gate de manifiesto" en rojo**, marcado como "Required". El validador de la plantilla sale con
+  `ERROR: triaje.yaml: hash_sha256 no coincide con agentes/triaje/agente.py`.
+- **Los otros cinco checks en verde.** El cambio no rompe nada; lo que falla es el gobierno.
+- **El merge esta bloqueado:** el boton "Merge pull request" sale desactivado, con el aviso
+  "Merging is blocked due to failing merge requirements".
+
+![PR 38: el gate de manifiesto en rojo y el merge bloqueado](labs\S6-gobierno\evidencia_gate_pr38_bloqueado.png)
+
+Captura: `labs/S6-gobierno/evidencia_gate_pr38_bloqueado.png`.
+
+**Un detalle del resultado.** En este caso `comprobar_manifiestos.py` da OK: su comprobacion C
+compara el informe con el manifiesto, y ninguno de los dos cambio. El hash del fichero principal
+lo detecta el validador de la plantilla, y por eso el gate ejecuta los dos scripts y basta con que
+falle uno. Si el cambio hubiera sido en `agentes/flotilla/mcp.py` (un fichero adicional de
+triaje), lo habria detectado la comprobacion B.
+
+**La imagen OCI se construye, pero no se publica.** En la captura, "Build y publicacion de imagen
+OCI" aun se estaba ejecutando ("1 in progress"), y al terminar salio en verde aunque el gate
+estuviera en rojo. Es lo esperado: los workflows son independientes y el gate no detiene a los
+demas, sino que bloquea el merge. Ademas, en un PR ese job solo ejecuta `docker build` para
+comprobar que el Dockerfile funciona. El login y la publicacion en GHCR solo se ejecutan con un push
+a `main` (`if: github.event_name == 'push' && github.ref == 'refs/heads/main'` en `ci.yml`), y
+la imagen construida en el PR se descarta con la maquina del CI. La cadena completa es: gate en
+rojo → merge bloqueado → el codigo no llega a `main` → la imagen no se publica.
+
+**4. Cierre.** El PR #38 se cerro sin mergear (close pull request). La rama `S6-trampa` se conserva
+como evidencia: su commit no esta en `main` y el gate la seguiria bloqueando.
+
+## Autonomia: el nivel y el control que lo hace cumplir
+
+El detalle esta en `labs/S6-gobierno/autonomia.md`.
+
+- **El nivel se declara en el manifiesto:** conformidad N3; implementador y coordinador N2;
+  triaje, modernizacion y revisor N1.
+- **La escala N0-N4 no la define el repositorio.** Se escribe como supuesto declarado, pendiente
+  de confirmar con el mentor.
+- **Cada nivel tiene un control tecnico y un test que lo demuestra.** Tres controles ya tenian
+  test de estaciones anteriores (el contrato de triaje, las herramientas de los subagentes y los
+  permisos de `.claude/settings.json`). Los tres que faltaban estan en `tests/test_autonomia.py`:
+  - el workflow de conformidad solo puede leer y comentar;
+  - ningun workflow lanza el coordinador;
+  - modernizacion propone cambios pero no toca ningun fichero.
+- **Ejemplo:** si alguien anadiera `Edit` al revisor, su manifiesto seguiria diciendo N1, pero
+  `test_el_revisor_tiene_exactamente_sus_herramientas` fallaria y el hook de tests bloquearia el
+  commit.
