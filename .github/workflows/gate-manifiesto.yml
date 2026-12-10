@@ -36,5 +36,9 @@ jobs:
 
       - name: Validar los manifiestos
         run: |
-          python herramientas/validar_manifiesto.py || exit 1
-          python herramientas/comprobar_manifiestos.py || exit 1
+          # Los dos scripts se ejecutan siempre, para ver todos los errores, y el paso falla si
+          # falla cualquiera de ellos.
+          resultado=0
+          python herramientas/validar_manifiesto.py || resultado=1
+          python herramientas/comprobar_manifiestos.py || resultado=1
+          if [ "$resultado" -ne 0 ]; then exit 1; fi
