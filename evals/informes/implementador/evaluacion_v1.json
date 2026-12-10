@@ -1,0 +1,17 @@
+{
+  "agente": "implementador",
+  "fecha": "2026-12-10",
+  "tipo": "tests",
+  "alcance": "configuracion: herramientas y modelo. Su comportamiento no se evalua con casos: depende de un modelo y cada ejecucion consume tokens",
+  "supera": true,
+  "resultado": {
+    "tests_pasados": 4,
+    "tests_fallados": 0,
+    "resumen": "4 passed in 0.03s"
+  },
+  "hashes": {
+    ".claude/agents/implementador.md": "feb8f209f281282fef937902e13226a943724eb8400cf5820b7452ad34e474d4"
+  },
+  "comando": "python -m pytest tests/test_subagentes.py -q",
+  "version_evaluacion": "v1"
+}

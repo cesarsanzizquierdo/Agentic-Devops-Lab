@@ -1,0 +1,17 @@
+{
+  "agente": "revisor",
+  "fecha": "2026-12-10",
+  "tipo": "tests",
+  "alcance": "configuracion: herramientas y modelo. Su comportamiento no se evalua con casos: depende de un modelo y cada ejecucion consume tokens",
+  "supera": true,
+  "resultado": {
+    "tests_pasados": 4,
+    "tests_fallados": 0,
+    "resumen": "4 passed in 0.05s"
+  },
+  "hashes": {
+    ".claude/agents/revisor.md": "97a49698d9195e42dad1323b75734917c17a7de915b49694267a9b58ae7f7d89"
+  },
+  "comando": "python -m pytest tests/test_subagentes.py -q",
+  "version_evaluacion": "v1"
+}

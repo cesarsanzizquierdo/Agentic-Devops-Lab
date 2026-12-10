@@ -77,3 +77,91 @@ falla sus casos no puede apoyarse en ese informe para pasar el gate.
   evaluacion la suite se pondria en rojo y el hook `hook_tests_commit.py` bloquearia todos los
   commits, tambien los que no tienen nada que ver con los agentes. Los manifiestos reales los
   comprueba solo el gate, en cada PR.
+
+## Evaluaciones
+
+Cada manifiesto tiene que apuntar a una evaluacion de menos de 30 dias. Hasta ahora solo
+conformidad tenia informes, que eran las dos iteraciones medidas de S4a. Los demas agentes se
+habian probado con sus tests, pero sin un informe con fecha al que pudiera apuntar un manifiesto.
+
+**Herramienta:** `herramientas/evaluar_agentes.py` evalua los seis agentes y guarda un informe por
+agente y version:
+
+```
+evals/informes/
+├── evaluacion_v0.json              S4a, linea base de conformidad (recall 0,10). No se mueve
+├── evaluacion_v1.json              S4a, conformidad iterada (recall 1,0). No se mueve
+├── conformidad/evaluacion_v2.json  la numeracion de conformidad sigue tras v0 y v1
+├── triaje/evaluacion_v1.json
+├── modernizacion/evaluacion_v1.json
+├── coordinador/evaluacion_v1.json
+├── implementador/evaluacion_v1.json
+└── revisor/evaluacion_v1.json
+```
+
+- **Una carpeta por agente, y la version (v1, v2...) en el nombre.** La fecha va dentro del
+  informe, que es de donde la lee el manifiesto.
+- **v0 y v1 se quedan en el primer nivel:** el verificador de S4a (S4a-05) cuenta los informes que
+  hay ahi y exige al menos dos. Si se movieran, S4a pasaria a fallar aunque este sellada.
+- **Cada informe guarda el sha256 de los ficheros evaluados.** Asi demuestra que version exacta se
+  evaluo, y el gate puede comprobar que el manifiesto declara esos mismos hashes.
+- **Sin `--guardar` solo muestra el resultado.** Una nueva evaluacion crea la version siguiente;
+  las anteriores no se tocan y quedan como historial.
+
+**Que mide cada evaluacion:**
+
+| Agente | Como se evalua | Supera si |
+|---|---|---|
+| conformidad | conjunto dorado (`evals/dorado_ejemplo`, 15 casos etiquetados) con `agentes/conformidad/evaluar.py` | precision >= 0,80 y recall >= 0,85 |
+| triaje | `tests/test_agente_triaje.py`: fallos de pytest concretos y su clasificacion | pasan todos |
+| modernizacion | `tests/test_agente_modernizacion.py`: codigo de ejemplo y sus hallazgos | pasan todos |
+| coordinador | los cuatro ficheros de tests de la flotilla: paralelo, conflictos, handoffs y contrato | pasan todos |
+| implementador y revisor | `tests/test_subagentes.py`: sus herramientas y su modelo | pasan todos |
+
+El conjunto dorado esta en `.gitignore` desde la plantilla, para no optimizar contra el. Por eso
+la evaluacion de conformidad solo se puede ejecutar en local, igual que en S4a.
+
+**Primeras evaluaciones (2026-12-10),** generadas con `python herramientas/evaluar_agentes.py --guardar`:
+
+| Agente | Informe | Resultado | Supera |
+|---|---|---|---|
+| conformidad | `conformidad/evaluacion_v2.json` | 15 casos: precision 1,0 y recall 1,0 | si |
+| triaje | `triaje/evaluacion_v1.json` | 21 tests pasados, 0 fallados | si |
+| modernizacion | `modernizacion/evaluacion_v1.json` | 7 tests pasados, 0 fallados | si |
+| coordinador | `coordinador/evaluacion_v1.json` | 33 tests pasados, 0 fallados | si |
+| implementador | `implementador/evaluacion_v1.json` | 4 tests pasados, 0 fallados | si |
+| revisor | `revisor/evaluacion_v1.json` | 4 tests pasados, 0 fallados | si |
+
+Estas evaluaciones caducan el 2027-01-09, a los 30 dias. Desde ese dia el gate bloquea los PRs
+hasta que se reevalua. Tambien hay que reevaluar antes si cambia algun fichero con hash. En los
+dos casos, la nueva version (v2, v3...) se anade a la carpeta del agente y las anteriores se
+quedan como historial.
+
+**Limitacion de los subagentes.** Para `implementador` y `revisor` solo se evalua la configuracion
+(que herramientas tienen y que modelo usan), no su comportamiento. Evaluar el comportamiento
+exigiria ejecutarlos con un modelo sobre casos preparados, y cada ejecucion consume tokens y puede
+dar un resultado distinto. La limitacion queda escrita en el campo `alcance` de su informe y es
+uno de los argumentos de `n4.md`.
+
+**Tests de la herramienta (`tests/test_evaluar_agentes.py`).**
+
+- **No ejecutan las evaluaciones reales.** Sustituyen pytest y el evaluador de conformidad por una
+  salida fija, por tres motivos:
+  - los tests de cada agente ya se ejecutan en la suite, y repetirlos desde aqui no detectaria
+    nada nuevo;
+  - pytest lanzando pytest anadiria unos 14 segundos a cada ejecucion y a cada commit;
+  - en el CI el conjunto dorado no existe.
+
+  Lo que se prueba es la herramienta: las versiones, los hashes, la lectura del resumen de pytest,
+  los umbrales y el codigo de salida. Con una salida fija se puede simular un "1 failed" y
+  comprobar que dice "NO SUPERA", sin romper un agente a proposito.
+- **El camino de los tests se prueba con triaje.** Los cinco agentes de tipo "tests" (triaje,
+  modernizacion, coordinador, implementador y revisor) pasan por el mismo codigo:
+  `evaluar_con_tests` y `hashes_de`. Solo cambian sus datos en la tabla `AGENTES`, asi que
+  probarlo con los cinco repetiria el mismo camino. Lo que si cambia de un agente a otro son las
+  rutas de sus ficheros, y eso se comprueba para todos en
+  `test_los_ficheros_de_cada_agente_existen`.
+- **Conformidad tiene su propio test.** Va por otro camino, `evaluar_con_dorado`, con sus umbrales.
+  `test_conformidad_supera_solo_con_los_umbrales_de_s4a` prueba tres casos: justo en los umbrales
+  supera, y con la precision o el recall por debajo no supera. Sin ese test, un error como
+  comparar el recall con el umbral de precision pasaria desapercibido.
