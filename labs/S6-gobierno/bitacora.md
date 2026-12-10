@@ -307,11 +307,11 @@ Code (`~/.claude/projects/<proyecto>/`, la sesion principal y sus subagentes):
 | Tokens | **medidos**: el `usage` de cada mensaje del modelo, contado una sola vez aunque aparezca en varias lineas, separado en entrada, salida, escritura de cache (5 min y 1 h) y lectura de cache |
 | Que tokens son de cada PR | **estimado**: los de los mensajes entre el commit del que sale la rama y su ultimo commit |
 | Coste equivalente API | **simulado**: tokens x precio publico por millon de cada modelo, lo que pagaria una empresa que paga por uso. Los precios estan en el script, con su fuente y fecha |
-| Coste real | la cuota de Claude Pro (20 USD/mes) repartida segun la parte del PR en el gasto del mes. Es una cota superior: la cuota cubre tambien el chat web, que no esta en el registro |
+| Coste real | la cuota de Claude Pro (20 USD/mes) repartida mes a mes segun la parte del PR en el gasto de cada mes; un PR que cruza de mes paga una parte de cada cuota. Es una cota superior: la cuota cubre tambien el chat web, que no esta en el registro. Y solo es definitiva cuando el mes se cierra: mientras el mes sigue en curso, cada uso nuevo reduce la parte de los PRs anteriores |
 
 Ejemplo real: el PR #39 consumio 12,6 M de tokens (casi todo lectura de cache del contexto), es
-decir, 6,69 USD a precio de API y 4,20 USD de la cuota Pro de diciembre. Los agentes deterministas
-(conformidad, triaje, modernizacion y coordinador) cuestan 0 tokens: no usan modelo.
+decir, 6,69 USD a precio de API. Los agentes deterministas (conformidad, triaje, modernizacion y
+coordinador) cuestan 0 tokens: no usan modelo.
 
 Limite: el registro es local, asi que el CI no puede recalcularlo. El dato llega al PR en el bloque
 "## Coste" de su descripcion, que genera el propio script.
@@ -327,6 +327,14 @@ veredicto fue "aprobar con cambios". Lo que se hizo con cada hallazgo:
 | En el CI, `comprobar_manifiestos.py` no se ejecutaba si fallaba la plantilla | **Arreglado**: el gate ejecuta siempre los dos scripts y falla si falla cualquiera |
 | Frases que decian mas que el codigo: "main exige revision humana", "solo escribe en `ciclo/`", "el hook bloquea cualquier escritura" y "en el #38 comprobar da OK" | **Corregidas** en `autonomia.md` y en esta bitacora |
 | Faltaban tests de algunos casos de error y otros detalles menores | Descartados por su poco valor en un proyecto de entrenamiento |
+
+**Segunda revision** (sobre el script de coste y estas correcciones): "aprobar con cambios". Confirmo
+que los arreglos anteriores resuelven lo senalado y encontro dos cosas en el script de coste:
+
+| Hallazgo | Que se hizo |
+|---|---|
+| La lectura de cache de Opus 5.5 y Sonnet 5.5 no sigue el x0,1 habitual | **Correcto**: la referencia oficial da x0,05 (0,20 y 0,10 USD por millon). Se aclaro el comentario de los precios |
+| El coste real de un PR que cruza de un mes a otro podia salir mayor que la cuota entera | **Arreglado**: la cuota se reparte mes a mes, con un test. Afectaba al PR #33 (del 26-11 al 09-12) |
 
 **Limites conocidos**, que se desarrollan en `n4.md`:
 - Al coordinador le falta el hash de `agentes/mcp_aula/servidor.py`, que usa a traves de
