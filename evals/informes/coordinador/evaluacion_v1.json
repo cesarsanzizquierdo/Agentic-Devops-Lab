@@ -1,0 +1,22 @@
+{
+  "agente": "coordinador-flotilla",
+  "fecha": "2026-12-10",
+  "tipo": "tests",
+  "alcance": "comportamiento: ciclo en paralelo, conflictos, handoffs y contrato",
+  "supera": true,
+  "resultado": {
+    "tests_pasados": 33,
+    "tests_fallados": 0,
+    "resumen": "33 passed in 4.36s"
+  },
+  "hashes": {
+    "agentes/flotilla/coordinador.py": "160726603768797cad8844350a545613639678c2e2584ed57cdb726b17babbda",
+    "agentes/flotilla/decisiones.py": "3e553299946b3d174001a0413222a75d676a4d8283f977a5da4c9639e0519e95",
+    "agentes/flotilla/grabacion.py": "f1e51854117efd7c7e1913b0f424e63c7c78148ff78644df5104eaedd249d232",
+    "agentes/flotilla/worktrees.py": "51b308afde472f98a87fc4b9bd868ed5ede9f846b82bbd15327f6978b3f042eb",
+    "agentes/flotilla/contrato.py": "8ed4cbb90d7a94f664a01958ad0fe46b443702dcff60ef65c589a1f4d9e141ef",
+    "agentes/flotilla/contrato.json": "51db4421e28ac9a4e232ae6104909040a883e6978b8846d93752e9388c28285d"
+  },
+  "comando": "python -m pytest tests/test_coordinador_flotilla.py tests/test_flotilla_decisiones.py tests/test_contrato_flotilla.py tests/test_flotilla_mcp.py -q",
+  "version_evaluacion": "v1"
+}

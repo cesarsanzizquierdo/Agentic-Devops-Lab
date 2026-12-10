@@ -1,0 +1,21 @@
+{
+  "agente": "triaje-pipeline",
+  "fecha": "2026-12-10",
+  "tipo": "tests",
+  "alcance": "comportamiento: tests con fallos de pytest concretos y su clasificacion",
+  "supera": true,
+  "resultado": {
+    "tests_pasados": 21,
+    "tests_fallados": 0,
+    "resumen": "21 passed in 1.27s"
+  },
+  "hashes": {
+    "agentes/triaje/agente.py": "3cb2d477026dfdcc08d6b25bb073d42d06a710c2b400565332c73202a8a15633",
+    "agentes/flotilla/mcp.py": "8ac7af14d04b924757bfcc7021ee5b14be25f1d3e3ceab32e85282b0c84e3d8e",
+    "agentes/flotilla/contrato.py": "8ed4cbb90d7a94f664a01958ad0fe46b443702dcff60ef65c589a1f4d9e141ef",
+    "agentes/flotilla/contrato.json": "51db4421e28ac9a4e232ae6104909040a883e6978b8846d93752e9388c28285d",
+    "agentes/mcp_aula/servidor.py": "0d6672f1a302b7a628121a3443ecd897cae3fde87a2173c86b7ea2a00fe81e7b"
+  },
+  "comando": "python -m pytest tests/test_agente_triaje.py -q",
+  "version_evaluacion": "v1"
+}

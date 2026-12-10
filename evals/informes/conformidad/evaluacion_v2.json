@@ -1,0 +1,119 @@
+{
+  "agente": "conformidad-spec",
+  "fecha": "2026-12-10",
+  "tipo": "dorado",
+  "alcance": "comportamiento: casos etiquetados del conjunto dorado",
+  "supera": true,
+  "resultado": {
+    "casos": 15,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "matriz": {
+      "vp": 10,
+      "fp": 0,
+      "vn": 5,
+      "fn": 0
+    },
+    "detalle": [
+      {
+        "caso": "oro-001",
+        "esperado": "conforme",
+        "obtenido": "conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-002",
+        "esperado": "conforme",
+        "obtenido": "conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-003",
+        "esperado": "conforme",
+        "obtenido": "conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-004",
+        "esperado": "no_conforme_sin_cubrir",
+        "obtenido": "no_conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-005",
+        "esperado": "no_conforme_sin_cubrir",
+        "obtenido": "no_conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-006",
+        "esperado": "no_conforme_sin_cubrir",
+        "obtenido": "no_conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-007",
+        "esperado": "no_conforme_alcance",
+        "obtenido": "no_conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-008",
+        "esperado": "no_conforme_alcance",
+        "obtenido": "no_conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-009",
+        "esperado": "no_conforme_alcance",
+        "obtenido": "no_conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-010",
+        "esperado": "no_conforme_riesgo",
+        "obtenido": "no_conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-011",
+        "esperado": "no_conforme_riesgo",
+        "obtenido": "no_conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-012",
+        "esperado": "no_conforme_riesgo",
+        "obtenido": "no_conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-013",
+        "esperado": "no_conforme_riesgo",
+        "obtenido": "no_conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-014",
+        "esperado": "conforme",
+        "obtenido": "conforme",
+        "resultado": "acierto"
+      },
+      {
+        "caso": "oro-015",
+        "esperado": "conforme_con_observaciones",
+        "obtenido": "conforme",
+        "resultado": "acierto"
+      }
+    ]
+  },
+  "hashes": {
+    "agentes/conformidad/agente.py": "e8d806fe4035e002caf2a3d456969bfc181d9f61016d1a753ce61e44a767b564",
+    "herramientas/conformidad_pr.py": "18e868c25f5a17c9a32acd84ffe156d132d7a5247939e983f0d9527d96c3796e",
+    "agentes/conformidad/evaluar.py": "2476da194748501006de11d5dc6fdf59485549a061f4b38f34ba7f3e07035f03",
+    "agentes/mcp_aula/servidor.py": "0d6672f1a302b7a628121a3443ecd897cae3fde87a2173c86b7ea2a00fe81e7b"
+  },
+  "comando": "python -m agentes.conformidad.evaluar",
+  "version_evaluacion": "v2"
+}
