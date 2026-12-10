@@ -47,3 +47,33 @@ Get-FileHash agentes\conformidad\agente.py                                    # 
     control que bloquea el merge si falla, como el gate de tamano de PR de `ci.yml`.
   - `evals/informes/evaluacion_v0.json` y `evaluacion_v1.json`: S4a-05 cuenta los informes que hay
     en el primer nivel de `evals/informes/`.
+
+## Gate de manifiesto: por que hay un script ademas del de la plantilla
+
+La tarea 2 pide bloquear el merge si falta el manifiesto, si el hash del agente no coincide o si
+la evaluacion tiene mas de 30 dias. `herramientas/validar_manifiesto.py` viene de la plantilla y
+**no se modifica**. Comprueba los campos, el nivel, el hash del fichero principal y la antiguedad
+de la evaluacion, pero deja tres huecos. Los cubre `herramientas/comprobar_manifiestos.py`, y el
+gate ejecuta los dos scripts:
+
+| Comprobacion | Ejemplo | Plantilla | `comprobar_manifiestos.py` |
+|---|---|---|---|
+| **A.** Cada fichero de agente esta en algun manifiesto | un PR anade `agentes/recomendador/agente.py` sin manifiesto | "OK": solo valida los manifiestos que existen | bloquea: "no esta en ningun manifiesto" |
+| **B.** Hash de los ficheros adicionales | alguien cambia `decisiones.py` para que el coordinador de siempre la razon a un agente | "OK": solo mira `coordinador.py` | bloquea: "hash_sha256 no coincide" |
+| **C.** La evaluacion respalda al manifiesto | alguien pone la fecha de hoy en el manifiesto sin volver a evaluar | "OK": la fecha es reciente | bloquea: "la fecha no es la del informe" |
+
+La A es literal de la tarea ("si falta el manifiesto"). La B y la C cierran huecos que encontraria
+cualquier auditor. Ademas, la C rechaza un informe que no supera su evaluacion: un agente que
+falla sus casos no puede apoyarse en ese informe para pasar el gate.
+
+- **Que cuenta como fichero de agente (A):** los `.py` y `.json` de `agentes/` (sin los
+  `__init__.py`, que estan vacios) y los `.md` de `.claude/agents/`. El servidor MCP no tiene
+  manifiesto propio, pero su fichero aparece en el `codigo_adicional` de los agentes que lo
+  importan. Si cambia, hay que reevaluar esos agentes, porque su comportamiento depende de el.
+- **Los tests (`tests/test_comprobar_manifiestos.py`)** montan un repositorio de ejemplo en
+  `tmp_path`. Hay un test que pasa con todo en orden y uno que bloquea por cada caso de la tabla,
+  y cada uno comprueba el mensaje de error concreto.
+- **Ningun test comprueba los manifiestos reales.** Si lo hiciera, el dia que caducara una
+  evaluacion la suite se pondria en rojo y el hook `hook_tests_commit.py` bloquearia todos los
+  commits, tambien los que no tienen nada que ver con los agentes. Los manifiestos reales los
+  comprueba solo el gate, en cada PR.
