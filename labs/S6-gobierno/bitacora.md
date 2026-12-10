@@ -165,3 +165,52 @@ uno de los argumentos de `n4.md`.
   `test_conformidad_supera_solo_con_los_umbrales_de_s4a` prueba tres casos: justo en los umbrales
   supera, y con la precision o el recall por debajo no supera. Sin ese test, un error como
   comparar el recall con el umbral de precision pasaria desapercibido.
+
+## Manifiestos y gate
+
+**Manifiestos.** Hay uno por agente en `manifiestos/`. Los mantiene el propietario humano,
+`@cesarsanzizquierdo`, el mismo que figura para `manifiestos/` en `.github/CODEOWNERS`. El agente
+no puede escribir en esa carpeta: `.claude/settings.json` la tiene en `deny` y
+`herramientas/hook_rutas.py` bloquea cualquier escritura. Si el vigilado pudiera escribir su
+propio permiso, el manifiesto no gobernaria nada.
+
+| Manifiesto | Agente | Nivel | Ficheros con hash | Informe |
+|---|---|---|---|---|
+| `conformidad.yaml` | conformidad-spec | N3 | 4 | `conformidad/evaluacion_v2.json` |
+| `triaje.yaml` | triaje-pipeline | N1 | 5 | `triaje/evaluacion_v1.json` |
+| `modernizacion.yaml` | modernizacion-legado | N1 | 5 | `modernizacion/evaluacion_v1.json` |
+| `coordinador.yaml` | coordinador-flotilla | N2 | 6 | `coordinador/evaluacion_v1.json` |
+| `implementador.yaml` | implementador | N2 | 1 | `implementador/evaluacion_v1.json` |
+| `revisor.yaml` | revisor | N1 | 1 | `revisor/evaluacion_v1.json` |
+
+**Que declara cada campo:**
+
+| Campo | Responde a |
+|---|---|
+| `agente` y `descripcion` | quien es y que hace |
+| `version` | que version se pone en produccion |
+| `propietario_humano` | quien responde si falla |
+| `nivel_autonomia` | que puede hacer sin aprobacion humana |
+| `herramientas` | que puede usar |
+| `evaluacion` | la fecha, la caducidad (30 dias) y el informe que la respalda |
+| `coste` | cuanto cuesta usarlo |
+| `reversion` | como se apaga |
+| `codigo` y `codigo_adicional` | la ruta y el sha256 de cada fichero: lo que se ejecuta es lo que se evaluo |
+
+**Formato, por como lee el verificador:**
+- `fecha` va sin comillas y con dos espacios de sangria bajo `evaluacion:`.
+- No hay comentarios en las lineas de `nivel_autonomia:` ni de `fecha:`, porque el verificador lee
+  el valor de la linea entera y un comentario lo estropearia.
+
+**Como se actualiza un manifiesto cuando cambia un agente:**
+1. `python herramientas/evaluar_agentes.py --agente <nombre> --guardar` crea la siguiente version
+   del informe.
+2. En el manifiesto se cambian `fecha`, `informe` y los hashes de los ficheros que hayan cambiado.
+3. El gate comprueba en el PR que todo cuadra.
+
+**Gate.** `.github/workflows/gate-manifiesto.yml` tiene un unico job, "Gate de manifiesto", que
+ejecuta los dos scripts y sale con error (`exit 1`) si falla cualquiera de ellos.
+- **Corre en todos los PRs, sin filtro de rutas.** Al ser un check obligatorio tiene que informar
+  siempre: si solo corriera en los PRs que tocan `agentes/`, los demas se quedarian esperando un
+  check que nunca llega. Ademas, una evaluacion caduca a los 30 dias aunque nadie toque el agente.
+- **Permisos minimos:** `contents: read`. Solo lee el repositorio.
