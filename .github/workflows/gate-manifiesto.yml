@@ -1,0 +1,40 @@
+name: Gate de manifiesto
+
+# Bloquea el merge si un agente no tiene manifiesto, si el hash de su codigo no coincide con el
+# declarado o si su evaluacion caduco o no corresponde al manifiesto. Ejecuta dos scripts:
+#   herramientas/validar_manifiesto.py     el validador de la plantilla, sin modificar
+#   herramientas/comprobar_manifiestos.py  las comprobaciones A, B y C que le faltan
+#
+# Se ejecuta en todos los PRs, sin filtro de rutas. Es un check obligatorio y tiene que informar
+# siempre: si solo corriera en los PRs que tocan agentes/, los demas se quedarian esperando un
+# check que nunca llega. Ademas, una evaluacion caduca a los 30 dias aunque nadie toque el agente.
+
+on:
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Gate de manifiesto
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del codigo
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Validar los manifiestos
+        run: |
+          python herramientas/validar_manifiesto.py || exit 1
+          python herramientas/comprobar_manifiestos.py || exit 1

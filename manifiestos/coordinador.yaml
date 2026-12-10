@@ -1,0 +1,32 @@
+# Agent Release Manifest de coordinador-flotilla.
+# Lo mantiene el propietario humano: el agente no puede escribir en manifiestos/.
+
+agente: coordinador-flotilla
+descripcion: "Lanza a la vez los tres agentes de la flotilla, decide conflictos y handoffs con el contrato y graba el ciclo"
+version: 1.0.0
+propietario_humano: "@cesarsanzizquierdo"
+nivel_autonomia: N2
+herramientas:
+  - "git worktree: un worktree por agente fuera del repositorio (~/aula-flotilla)"
+  - "lanza conformidad, triaje y modernizacion como procesos"
+  - "escribe la grabacion del ciclo en labs/S4b-flotilla/ciclo/"
+evaluacion:
+  fecha: 2026-12-10
+  caducidad_dias: 30
+  informe: evals/informes/coordinador/evaluacion_v1.json
+coste: "0 tokens: sin modelo. Lo que tarden los tres agentes en paralelo"
+reversion: "No lanzarlo: lo ejecuta una persona. python -m agentes.flotilla.coordinador --limpiar elimina sus worktrees"
+codigo:
+  ruta: agentes/flotilla/coordinador.py
+  hash_sha256: 160726603768797cad8844350a545613639678c2e2584ed57cdb726b17babbda
+codigo_adicional:
+  - ruta: agentes/flotilla/decisiones.py
+    hash_sha256: 3e553299946b3d174001a0413222a75d676a4d8283f977a5da4c9639e0519e95
+  - ruta: agentes/flotilla/grabacion.py
+    hash_sha256: f1e51854117efd7c7e1913b0f424e63c7c78148ff78644df5104eaedd249d232
+  - ruta: agentes/flotilla/worktrees.py
+    hash_sha256: 51b308afde472f98a87fc4b9bd868ed5ede9f846b82bbd15327f6978b3f042eb
+  - ruta: agentes/flotilla/contrato.py
+    hash_sha256: 8ed4cbb90d7a94f664a01958ad0fe46b443702dcff60ef65c589a1f4d9e141ef
+  - ruta: agentes/flotilla/contrato.json
+    hash_sha256: 51db4421e28ac9a4e232ae6104909040a883e6978b8846d93752e9388c28285d

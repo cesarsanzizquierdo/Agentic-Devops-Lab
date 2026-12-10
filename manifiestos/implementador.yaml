@@ -1,0 +1,21 @@
+# Agent Release Manifest de implementador.
+# Lo mantiene el propietario humano: el agente no puede escribir en manifiestos/.
+
+agente: implementador
+descripcion: "Subagente de Claude Code que implementa un cambio acotado contra una spec activa"
+version: 1.0.0
+propietario_humano: "@cesarsanzizquierdo"
+nivel_autonomia: N2
+herramientas:
+  - "Read, Grep, Glob, Edit, Write y Bash (cabecera tools de .claude/agents/implementador.md)"
+  - "limitado por .claude/settings.json: deny en las rutas protegidas, ask en .claude/, CLAUDE.md y workflows, y los hooks de rutas y de tests antes de cada commit"
+evaluacion:
+  fecha: 2026-12-10
+  caducidad_dias: 30
+  informe: evals/informes/implementador/evaluacion_v1.json
+coste: "Tokens del modelo sonnet en cada uso. Se miden por PR con el registro de Claude Code (labs/S6-gobierno/coste.md)"
+reversion: "Borrar o renombrar .claude/agents/implementador.md: Claude Code deja de ofrecerlo"
+codigo:
+  ruta: .claude/agents/implementador.md
+  hash_sha256: feb8f209f281282fef937902e13226a943724eb8400cf5820b7452ad34e474d4
+codigo_adicional: []

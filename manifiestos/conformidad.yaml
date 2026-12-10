@@ -1,0 +1,28 @@
+# Agent Release Manifest de conformidad-spec.
+# Lo mantiene el propietario humano: el agente no puede escribir en manifiestos/.
+
+agente: conformidad-spec
+descripcion: "Revisa cada PR contra la spec que declara y publica su veredicto (conforme, no conforme o sin spec) como comentario"
+version: 1.0.0
+propietario_humano: "@cesarsanzizquierdo"
+nivel_autonomia: N3
+herramientas:
+  - "git diff contra main: los ficheros que cambia el PR"
+  - "servidor MCP (agentes/mcp_aula/servidor.py): la spec y las etiquetas cubre: de los tests"
+  - "gh pr comment desde .github/workflows/conformidad_pr.yml, con permisos contents: read y pull-requests: write"
+evaluacion:
+  fecha: 2026-12-10
+  caducidad_dias: 30
+  informe: evals/informes/conformidad/evaluacion_v2.json
+coste: "0 tokens: reglas fijas en Python, sin modelo. Unos 2 ms por PR, dentro del job de CI"
+reversion: "Desactivar el workflow conformidad_pr.yml (GitHub > Actions > Disable workflow). El PR deja de recibir veredicto y el merge sigue dependiendo de la revision humana"
+codigo:
+  ruta: agentes/conformidad/agente.py
+  hash_sha256: e8d806fe4035e002caf2a3d456969bfc181d9f61016d1a753ce61e44a767b564
+codigo_adicional:
+  - ruta: herramientas/conformidad_pr.py
+    hash_sha256: 18e868c25f5a17c9a32acd84ffe156d132d7a5247939e983f0d9527d96c3796e
+  - ruta: agentes/conformidad/evaluar.py
+    hash_sha256: 2476da194748501006de11d5dc6fdf59485549a061f4b38f34ba7f3e07035f03
+  - ruta: agentes/mcp_aula/servidor.py
+    hash_sha256: 0d6672f1a302b7a628121a3443ecd897cae3fde87a2173c86b7ea2a00fe81e7b
