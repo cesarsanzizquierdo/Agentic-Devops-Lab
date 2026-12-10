@@ -11,7 +11,9 @@ no tenga mas de 30 dias. Este script lo complementa con tres comprobaciones:
      coordinador.py.
   C  La evaluacion referenciada respalda al manifiesto: el informe existe, supera su evaluacion,
      su fecha es la del manifiesto y sus hashes son los que declara el manifiesto. Asi no basta
-     con cambiar la fecha del manifiesto sin volver a evaluar.
+     con cambiar la fecha del manifiesto sin volver a evaluar. Ademas, la evaluacion vale 30 dias
+     como maximo y su fecha no puede estar en el futuro: la plantilla lee `caducidad_dias` del
+     propio manifiesto, y con 365 (o con una fecha futura) la evaluacion no caducaria.
 
 El gate (.github/workflows/gate-manifiesto.yml) ejecuta los dos scripts y bloquea el merge si
 falla cualquiera. Sale con 0 si todo esta en orden y con 1 si hay algun error.
@@ -21,12 +23,16 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 import yaml
 
 RAIZ = Path(__file__).resolve().parents[1]
 CARPETA_MANIFIESTOS = RAIZ / "manifiestos"
+
+# La tarea 2 de S6: la evaluacion no puede tener mas de 30 dias.
+CADUCIDAD_MAXIMA_DIAS = 30
 
 # Los ficheros de agentes/ que forman parte de un agente. Los __init__.py estan vacios.
 EXTENSIONES_DE_AGENTE = (".py", ".json")
@@ -121,6 +127,21 @@ def comprobar_c(nombre: str, manifiesto: dict) -> list:
     return errores
 
 
+def comprobar_vigencia(nombre: str, manifiesto: dict) -> list:
+    """C: la evaluacion vale 30 dias como maximo y su fecha no esta en el futuro."""
+    evaluacion = manifiesto.get("evaluacion") or {}
+    errores = []
+    caducidad = evaluacion.get("caducidad_dias", CADUCIDAD_MAXIMA_DIAS)
+    if not isinstance(caducidad, int) or caducidad > CADUCIDAD_MAXIMA_DIAS:
+        errores.append("C: %s: caducidad_dias es %s y el maximo es %d"
+                       % (nombre, caducidad, CADUCIDAD_MAXIMA_DIAS))
+
+    fecha = evaluacion.get("fecha")
+    if isinstance(fecha, date) and fecha > date.today():
+        errores.append("C: %s: la fecha de la evaluacion (%s) esta en el futuro" % (nombre, fecha))
+    return errores
+
+
 def principal() -> int:
     manifiestos = cargar_manifiestos()
     if not manifiestos:
@@ -131,6 +152,7 @@ def principal() -> int:
     for nombre, manifiesto in manifiestos.items():
         errores.extend(comprobar_b(nombre, manifiesto))
         errores.extend(comprobar_c(nombre, manifiesto))
+        errores.extend(comprobar_vigencia(nombre, manifiesto))
 
     for error in errores:
         print("ERROR: %s" % error)

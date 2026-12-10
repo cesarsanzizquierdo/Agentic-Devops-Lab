@@ -7,7 +7,7 @@ del gate.
 """
 import hashlib
 import json
-from datetime import date
+from datetime import date, timedelta
 
 import yaml
 
@@ -125,3 +125,27 @@ def test_c_un_informe_que_no_supera_bloquea(tmp_path, monkeypatch, capsys):
     codigo, salida = errores_del_gate(capsys)
     assert codigo == 1
     assert "C: ejemplo.yaml: el agente no supera la evaluacion" in salida
+
+
+def test_c_una_caducidad_de_mas_de_30_dias_bloquea(tmp_path, monkeypatch, capsys):
+    """La plantilla lee caducidad_dias del manifiesto: con 365, la evaluacion no caducaria."""
+    manifiesto = preparar_repositorio(tmp_path, monkeypatch)
+    manifiesto["evaluacion"]["caducidad_dias"] = 365
+    escribir(tmp_path, "manifiestos/ejemplo.yaml", yaml.safe_dump(manifiesto))
+    codigo, salida = errores_del_gate(capsys)
+    assert codigo == 1
+    assert "C: ejemplo.yaml: caducidad_dias es 365 y el maximo es 30" in salida
+
+
+def test_c_una_fecha_futura_bloquea(tmp_path, monkeypatch, capsys):
+    """Manifiesto e informe con la misma fecha futura: coherentes, pero nunca caducarian."""
+    manifiesto = preparar_repositorio(tmp_path, monkeypatch)
+    futura = date.today() + timedelta(days=10)
+    informe = json.loads((tmp_path / INFORME).read_text(encoding="utf-8"))
+    informe["fecha"] = futura.isoformat()
+    escribir(tmp_path, INFORME, json.dumps(informe))
+    manifiesto["evaluacion"]["fecha"] = futura
+    escribir(tmp_path, "manifiestos/ejemplo.yaml", yaml.safe_dump(manifiesto))
+    codigo, salida = errores_del_gate(capsys)
+    assert codigo == 1
+    assert "esta en el futuro" in salida
