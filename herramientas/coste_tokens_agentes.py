@@ -27,8 +27,10 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 
-# USD por millon de tokens. Haiku 4.5 solo publica entrada y salida en la referencia: su cache
-# sigue los multiplicadores estandar (escritura x1,25 a 5 min y x2 a 1 h, lectura x0,1).
+# USD por millon de tokens. Opus 5.5 y Sonnet 5.5, tal como los publica la referencia oficial: sus
+# lecturas de cache cuestan x0,05 de la entrada, no el x0,1 habitual. Haiku 4.5 solo publica
+# entrada y salida: su cache sigue los multiplicadores estandar (escritura x1,25 a 5 min y x2 a
+# 1 h, lectura x0,1).
 FUENTE_PRECIOS = "precios publicos de la API de Anthropic, consultados el 2026-12-10"
 PRECIOS_USD_POR_MILLON = {
     "claude-opus-5-5": {
@@ -139,18 +141,34 @@ def coste_api(totales: dict) -> float:
     return coste
 
 
-def coste_real_pro(coste_del_pr: float, mensajes: list, momento: datetime) -> float:
-    """La cuota Pro del mes repartida segun la parte del PR en el coste API de ese mes."""
-    inicio = momento.astimezone(timezone.utc).replace(day=1, hour=0, minute=0, second=0,
-                                                       microsecond=0)
+def primer_dia_del_mes(momento: datetime) -> datetime:
+    return momento.astimezone(timezone.utc).replace(day=1, hour=0, minute=0, second=0,
+                                                    microsecond=0)
+
+
+def primer_dia_del_mes_siguiente(inicio: datetime) -> datetime:
     if inicio.month == 12:
-        siguiente = inicio.replace(year=inicio.year + 1, month=1)
-    else:
-        siguiente = inicio.replace(month=inicio.month + 1)
-    coste_del_mes = coste_api(sumar(mensajes, inicio, siguiente - timedelta(microseconds=1)))
-    if coste_del_mes == 0:
-        return 0.0
-    return CUOTA_PRO_USD_MES * coste_del_pr / coste_del_mes
+        return inicio.replace(year=inicio.year + 1, month=1)
+    return inicio.replace(month=inicio.month + 1)
+
+
+def coste_real_pro(mensajes: list, desde: datetime, hasta: datetime) -> float:
+    """La cuota Pro repartida mes a mes: en cada mes que toca el PR, la parte de su coste API.
+
+    Mes a mes porque un PR que cruza de un mes a otro paga una parte de cada cuota, y nunca mas
+    de la cuota entera de un mes.
+    """
+    total = 0.0
+    inicio = primer_dia_del_mes(desde)
+    while inicio <= hasta:
+        siguiente = primer_dia_del_mes_siguiente(inicio)
+        fin = siguiente - timedelta(microseconds=1)
+        coste_del_mes = coste_api(sumar(mensajes, inicio, fin))
+        coste_del_pr = coste_api(sumar(mensajes, max(desde, inicio), min(hasta, fin)))
+        if coste_del_mes > 0:
+            total += CUOTA_PRO_USD_MES * coste_del_pr / coste_del_mes
+        inicio = siguiente
+    return total
 
 
 def medir(mensajes: list, desde: datetime, hasta: datetime) -> dict:
@@ -162,7 +180,7 @@ def medir(mensajes: list, desde: datetime, hasta: datetime) -> dict:
     return {
         "desde": desde.isoformat(), "hasta": hasta.isoformat(), "tokens": tokens,
         "tokens_por_modelo": totales, "coste_api_usd": round(coste, 2),
-        "coste_real_pro_usd": round(coste_real_pro(coste, mensajes, hasta), 2),
+        "coste_real_pro_usd": round(coste_real_pro(mensajes, desde, hasta), 2),
         "fuente_precios": FUENTE_PRECIOS,
     }
 
