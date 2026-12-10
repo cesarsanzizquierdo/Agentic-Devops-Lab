@@ -33,7 +33,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 CODIGOS_DE_SALIDA = {"verde": 0, "rojo": 1, "no_ejecutado": 2}
 FALLO_DEL_AGENTE = 3
 
-# Si el mensaje del fallo nombra uno de estos errores, la causa es el entorno, no el codigo.
+# Si el mensaje del fallo nombra uno de estos errores, la causa es el entorno y no el codigo.
 ERRORES_DE_ENTORNO = ["ModuleNotFoundError", "ImportError", "FileNotFoundError", "PermissionError"]
 
 
