@@ -343,19 +343,21 @@ que los arreglos anteriores resuelven lo senalado y encontro dos cosas en el scr
 | La lectura de cache de Opus 5.5 y Sonnet 5.5 no sigue el x0,1 habitual | **Correcto**: la referencia oficial da x0,05 (0,20 y 0,10 USD por millon). Se aclaro el comentario de los precios |
 | El coste real de un PR que cruza de un mes a otro podia salir mayor que la cuota entera | **Arreglado** con un reparto mes a mes y despues **retirado**: el coste con la cuota Pro ya no se calcula (ver "Coste en tokens") |
 
-**Limites conocidos**, que se desarrollan en `n4.md`:
+**Limites conocidos.** Los que afectan al agente de conformidad se desarrollan en `n4.md`:
 - Al coordinador le falta el hash de `agentes/mcp_aula/servidor.py`, que usa a traves de
   `contrato.py`: si cambia el servidor, el gate no obliga a reevaluarlo.
 - El informe de evaluacion prueba coherencia, no autenticidad: se genera en local y se podria
   editar a mano en el mismo PR que el manifiesto.
 - Un check en verde no caduca: un PR que salio en verde el dia 29 se puede mergear el dia 40.
 - Las escrituras por Bash no las para ni el `deny` ni el hook de rutas.
+
 ## Paquete de evidencia por PR
 
 En cada PR a main, `.github/workflows/evidencia_pr.yml` ejecuta pytest con cobertura, `bandit`
 (seguridad del codigo) y `pip-audit` (vulnerabilidades conocidas de las dependencias), y
-`herramientas/evidencia_pr.py` lo reune en una tabla con la conformidad y el coste. Se ve en la
-pestana **Checks** del PR (resumen del job "Paquete de evidencia") y se guarda como artefacto.
+`herramientas/evidencia_pr.py` lo reune en una tabla con la conformidad y el coste. La tabla y el
+artefacto estan en la pestana **Checks** del PR, en "Paquete de evidencia": el artefacto es un zip
+(`evidencia-pr-<numero>`) con los ficheros de los que sale la tabla.
 
 | Evidencia | De donde sale |
 |---|---|
@@ -369,4 +371,40 @@ pestana **Checks** del PR (resumen del job "Paquete de evidencia") y se guarda c
 lo decide la entidad. **Primer resultado** (2026-12-11): 271 tests en verde, 95,4 % de cobertura
 (97,7 % en local, donde existe `datos/expedientes_sinteticos.json`, que esta en `.gitignore`),
 `bandit` sin hallazgos altos ni medios y `pip-audit` con 8 vulnerabilidades conocidas en
-`pytest` 8.3.5 y `starlette` 0.46.2 (llega con `fastapi`). Actualizarlas queda fuera de este PR.
+`pytest` 8.3.5 y `starlette` 0.46.2 (llega con `fastapi`).
+
+## Cierre de S6
+
+| Tarea | Donde esta |
+|---|---|
+| 1. Manifiestos | `manifiestos/*.yaml`, uno por cada uno de los seis agentes |
+| 2. Gate | `.github/workflows/gate-manifiesto.yml`, con `validar_manifiesto.py` y `comprobar_manifiestos.py`. Probado con el PR #38 |
+| 3. Autonomia y su control | `autonomia.md` y `tests/test_autonomia.py` |
+| 4. Paquete de evidencia | `.github/workflows/evidencia_pr.yml` y `herramientas/evidencia_pr.py` |
+| 5. Coste por criterio verificado | `coste.md`, medido con `herramientas/coste_tokens_agentes.py` |
+| 6. Argumento para N4 | `n4.md` |
+
+**Verificador** (`python labs/S6-gobierno/verificar.py`, 2026-12-11): los 23 criterios en verde,
+de S6-01 a S6-08.
+
+**Coste de la estacion:** 106,4 M de tokens, 47,91 USD a precio de API, todo de gobierno: ningun
+PR de S6 implementa un criterio de aceptacion. El unico criterio verificado del proyecto (#19)
+costo 5,01 USD. Detalle en `coste.md`.
+
+**Problemas y soluciones:**
+
+| Problema | Solucion |
+|---|---|
+| El mismo fichero daba dos hashes: CRLF en el disco y LF en git | `.gitattributes` con LF y el hook de formato escribiendo LF |
+| `main` no tenia ningun check obligatorio, asi que el gate solo habria avisado | cuatro checks obligatorios en la proteccion de `main` |
+| La plantilla aceptaba `caducidad_dias: 365` o una fecha futura | `comprobar_vigencia` en `comprobar_manifiestos.py` |
+| El coste repartiendo la cuota Pro cambiaba con cada uso posterior del mes | solo coste equivalente API |
+| `conformidad_pr.py --salida` escribe la entrada del agente, no su veredicto | `evidencia_pr.py` importa sus funciones y llama al agente |
+| Cobertura del 95,4 % en el CI y del 97,7 % en local | se informa la del CI. La diferencia es un fichero de datos que esta en `.gitignore` |
+| En el PR #42 el veredicto de conformidad no se publico: dos `HTTP 504` de la API de GitHub | re-run sin cambios. Es el ejemplo de "fallar cerrado" de `n4.md` |
+| Las ventanas de coste de los PRs rebasados se quedan en minutos | la cifra fiable es el total de la estacion (`coste.md`) |
+
+**Pendientes:**
+- Las evaluaciones caducan el 2027-01-09. Desde ese dia el gate bloquea los PRs hasta reevaluar.
+- Actualizar `pytest` y `starlette` por las 8 vulnerabilidades de `pip-audit`.
+- Confirmar con el mentor la escala N0-N4, que es un supuesto declarado.
