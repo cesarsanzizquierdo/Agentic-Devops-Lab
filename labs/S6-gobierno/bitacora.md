@@ -350,3 +350,23 @@ que los arreglos anteriores resuelven lo senalado y encontro dos cosas en el scr
   editar a mano en el mismo PR que el manifiesto.
 - Un check en verde no caduca: un PR que salio en verde el dia 29 se puede mergear el dia 40.
 - Las escrituras por Bash no las para ni el `deny` ni el hook de rutas.
+## Paquete de evidencia por PR
+
+En cada PR a main, `.github/workflows/evidencia_pr.yml` ejecuta pytest con cobertura, `bandit`
+(seguridad del codigo) y `pip-audit` (vulnerabilidades conocidas de las dependencias), y
+`herramientas/evidencia_pr.py` lo reune en una tabla con la conformidad y el coste. Se ve en la
+pestana **Checks** del PR (resumen del job "Paquete de evidencia") y se guarda como artefacto.
+
+| Evidencia | De donde sale |
+|---|---|
+| Tests y cobertura | la ultima linea de pytest y el JSON de pytest-cov (`src/aula`) |
+| Conformidad | el mismo agente que `conformidad_pr.yml`, importando sus funciones: `conformidad_pr.py` tiene hash y no se modifica |
+| Seguridad | hallazgos de `bandit` por severidad y vulnerabilidades de `pip-audit` por paquete |
+| Coste | el bloque "## Coste" de la descripcion, que genera `coste_tokens_agentes.py` |
+| Coste por criterio | USD / criterios verificados (con test y PR "conforme"). Sin ninguno, es coste de gobierno y no se imputa |
+
+**Informa, no bloquea**: bloquear por seguridad exige decidir antes que umbral es aceptable, y eso
+lo decide la entidad. **Primer resultado** (2026-12-11): 271 tests en verde, 95,4 % de cobertura
+(97,7 % en local, donde existe `datos/expedientes_sinteticos.json`, que esta en `.gitignore`),
+`bandit` sin hallazgos altos ni medios y `pip-audit` con 8 vulnerabilidades conocidas en
+`pytest` 8.3.5 y `starlette` 0.46.2 (llega con `fastapi`). Actualizarlas queda fuera de este PR.
