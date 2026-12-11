@@ -1,0 +1,66 @@
+name: Paquete de evidencia
+
+# En cada PR a main reune la evidencia que pide S6: tests, cobertura, conformidad, seguridad
+# (bandit y pip-audit) y coste en tokens. La publica en el resumen del job (pestana Checks) y la
+# guarda como artefacto. Informa, no bloquea: solo falla si falla el propio script.
+
+on:
+  pull_request:
+    branches: [ main ]
+    # "edited": el coste se anade a la descripcion despues de abrir el PR.
+    types: [ opened, edited, synchronize, reopened ]
+
+permissions:
+  contents: read
+
+jobs:
+  evidencia:
+    name: Paquete de evidencia
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del codigo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      # Los tres pasos siguientes informan: su resultado lo lee el paquete, no cortan el job.
+      - name: Tests y cobertura
+        env:
+          PYTHONPATH: src
+        run: pytest tests/ -q -p no:cacheprovider --cov=src/aula --cov-report=json:cobertura.json | tee pytest.txt || true
+
+      - name: Seguridad del codigo (bandit)
+        run: bandit -r src agentes herramientas -f json -o bandit.json -q || true
+
+      - name: Seguridad de las dependencias (pip-audit)
+        run: pip-audit -r requirements.txt -f json -o pip-audit.json || true
+
+      - name: Montar el paquete
+        env:
+          # El cuerpo del PR pasa por una variable de entorno, no pegado en el script.
+          CUERPO_PR: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s\n' "$CUERPO_PR" > cuerpo-pr.md
+          python herramientas/evidencia_pr.py --cuerpo cuerpo-pr.md --base origin/main --resultados .
+          cat evidencia.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar el paquete como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencia-pr-${{ github.event.pull_request.number }}
+          path: |
+            evidencia.md
+            evidencia.json
+            pytest.txt
+            cobertura.json
+            bandit.json
+            pip-audit.json
