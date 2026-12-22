@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -11,8 +12,13 @@ from ..reglas.motor import evaluar_solicitud, VentanaMatricula, VentanaCerrada
 from ..reglas.planes import cargar_plan
 from decimal import Decimal
 from ..reglas.media import resumen_expediente
+from ..observabilidad import configurar_logs, middleware, resumen
 
 app = FastAPI(title="Aula Students", version="0.0.0")
+
+# Observabilidad: una linea de log JSON por peticion y metricas en memoria (GET /metricas).
+configurar_logs()
+app.middleware("http")(middleware)
 
 # Persistencia en memoria
 BD_MATRICULAS = {}
@@ -63,7 +69,15 @@ class SolicitudEntrada(BaseModel):
 
 @app.get("/salud")
 def salud():
-    return {"estado": "ok", "momento": datetime.now(timezone.utc).isoformat()}
+    """Si el servicio responde y que version tiene desplegada (el sha del commit de la imagen)."""
+    version = os.environ.get("AULA_VERSION", "local")
+    return {"estado": "ok", "version": version, "momento": datetime.now(timezone.utc).isoformat()}
+
+
+@app.get("/metricas")
+def metricas():
+    """Peticiones, errores 5xx y latencia media por ruta desde que arranco el servicio."""
+    return resumen()
 
 
 @app.post("/matriculas")
