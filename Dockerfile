@@ -10,6 +10,12 @@ COPY src/ ./src/
 
 RUN pip install --user --no-cache-dir fastapi uvicorn pydantic
 
+# Expedientes sinteticos: se generan aqui y viajan dentro de la imagen, no en el repositorio
+# (datos/expedientes_sinteticos.json esta en .gitignore). El generador es determinista.
+COPY herramientas/generar_corpus.py ./herramientas/
+COPY datos/planes/ ./datos/planes/
+RUN python herramientas/generar_corpus.py
+
 # ==========================================
 # Etapa 2: Runtime (Imagen OCI final)
 # ==========================================
@@ -19,7 +25,11 @@ WORKDIR /app
 
 COPY --from=builder /root/.local /root/.local
 COPY src/ ./src/
-COPY datos/ ./datos/
+COPY --from=builder /app/datos/ ./datos/
+
+# Version de la imagen (el sha del commit), que devuelve /salud. La pasa el CI con --build-arg.
+ARG AULA_VERSION=local
+ENV AULA_VERSION=$AULA_VERSION
 
 ENV PATH=/root/.local/bin:$PATH
 ENV PYTHONPATH=/app/src

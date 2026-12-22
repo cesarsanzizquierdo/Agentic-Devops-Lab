@@ -1,0 +1,45 @@
+name: Revertir despliegue
+
+# Vuelve a desplegar en Render una version anterior que funcionaba. Cada merge a main publica su
+# imagen con el sha del commit, asi que revertir es desplegar una imagen que ya existe, sin
+# recompilar nada. Procedimiento completo en labs/S7-despliegue/reversion.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "sha completo (40 caracteres) del commit de main al que volver"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Comparte grupo con el job de despliegue de ci.yml: nunca hay dos despliegues a la vez.
+concurrency:
+  group: despliegue
+  cancel-in-progress: false
+
+jobs:
+  revertir:
+    name: Revertir despliegue
+    runs-on: ubuntu-latest
+    environment:
+      name: produccion
+      url: ${{ vars.AULA_URL }}
+    steps:
+      - name: Checkout del codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Desplegar la version indicada y esperar a que /salud la devuelva
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          AULA_URL: ${{ vars.AULA_URL }}
+          # El sha pasa por una variable de entorno y no pegado en el script.
+          VERSION: ${{ inputs.version }}
+        run: python herramientas/desplegar.py --version "$VERSION"

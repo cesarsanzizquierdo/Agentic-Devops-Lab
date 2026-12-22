@@ -88,7 +88,24 @@ jobs:
       - name: Construir imagen OCI multi-stage
         run: |
           IMAGE_NAME="ghcr.io/$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')"
-          docker build -t $IMAGE_NAME:latest -t $IMAGE_NAME:${{ github.sha }} .
+          docker build --build-arg AULA_VERSION=${{ github.sha }} \
+            -t $IMAGE_NAME:latest -t $IMAGE_NAME:${{ github.sha }} .
+
+      # Tambien en los PRs: la imagen arranca, /salud devuelve su version y lleva los expedientes.
+      - name: Prueba de humo de la imagen
+        run: |
+          IMAGE_NAME="ghcr.io/$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')"
+          docker run -d --name aula-humo -p 8000:8000 $IMAGE_NAME:${{ github.sha }}
+          for intento in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/salud | grep -q "${{ github.sha }}"; then
+              curl -fsS -o /dev/null http://localhost:8000/expedientes/EST-0001
+              echo "La imagen arranca, devuelve su version y lleva los expedientes"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs aula-humo
+          exit 1
 
       - name: Login en GitHub Container Registry
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -104,3 +121,34 @@ jobs:
           IMAGE_NAME="ghcr.io/$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')"
           docker push $IMAGE_NAME:latest
           docker push $IMAGE_NAME:${{ github.sha }}
+
+  # Despliega en Render la imagen recien publicada y espera a que /salud devuelva su sha.
+  # El hook y la URL viven en el entorno "produccion" de GitHub. Reversion: revertir.yml.
+  despliegue:
+    name: Despliegue en Render
+    runs-on: ubuntu-latest
+    needs: imagen-oci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment:
+      name: produccion
+      url: ${{ vars.AULA_URL }}
+    # Comparte grupo con revertir.yml: nunca hay dos despliegues a la vez.
+    concurrency:
+      group: despliegue
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout del codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Desplegar la imagen del commit y esperar a que /salud la devuelva
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          AULA_URL: ${{ vars.AULA_URL }}
+        run: python herramientas/desplegar.py --version ${{ github.sha }}
