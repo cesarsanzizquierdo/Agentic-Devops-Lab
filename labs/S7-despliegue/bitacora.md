@@ -32,3 +32,32 @@ Render" → Render ejecuta esa imagen → la prueba de humo espera hasta que `/s
 | Deploy hook | secret `RENDER_DEPLOY_HOOK` del entorno `produccion` | quien la tiene puede desplegar: no va en el codigo, no se imprime y, si se filtra, se regenera en Render |
 | URL del servicio | variable `AULA_URL` del entorno `produccion` | es publica |
 | `PORT=8000` | variable del servicio en Render | el contenedor escucha en el 8000 y Render usa el 10000 por defecto |
+
+**Primer despliegue (2026-12-22 15:52 UTC, merge del PR #45):** el job pidio la imagen
+`:fe81ae4...` y en el segundo intento `/salud` ya devolvia ese sha, unos 10 segundos despues.
+`/expedientes/EST-0001` respondio con datos generados dentro de la imagen.
+
+## Fallos inducidos: estacion en solitario
+
+No hay escuadra en esta estacion, asi que no hay otro entorno en el que inyectar un fallo. El papel
+de inyector lo hace el asistente (Claude Code): elige un fallo del catalogo
+(`labs/S7-despliegue/catalogo_fallos.md`) y lo inyecta sin decir cual. La hipotesis inicial es la
+primera sospecha al ver el sintoma, antes de conocer el fallo.
+
+**Por que los fallos se inyectan en local y no en Render.** A Render solo llega lo que pasa el
+pipeline. Un fallo que rompe tests no puede llegar a Render, porque los checks obligatorios bloquean
+el merge. Solo llegaria un fallo de configuracion, como una variable de entorno mal puesta, y con
+ese fallo el agente de triaje diria que los tests estan en verde: no ayudaria en la ronda 2, que es
+la que lo mide. Ademas, cada intento de arreglo en Render tarda minutos entre construir y desplegar,
+mas el minuto que tarda en despertar el plan gratuito, y el MTTR mediria sobre todo esperas.
+
+**El entorno de incidentes** es una copia del repositorio fuera de OneDrive, con los expedientes
+generados, que hace de servidor:
+
+```
+uvicorn aula.api.app:app --port 8001 --reload                      # el servicio (PYTHONPATH=src)
+python herramientas\sonda.py --url http://localhost:8001 --salida sonda_rondaN.log
+```
+
+Con `--reload`, el fallo entra en cuanto se inyecta y el arreglo en cuanto se deshace. La sonda
+apunta la hora de cada cambio de estado: de ahi salen los tiempos de cada ronda.
