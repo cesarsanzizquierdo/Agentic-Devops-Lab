@@ -61,3 +61,55 @@ python herramientas\sonda.py --url http://localhost:8001 --salida sonda_rondaN.l
 
 Con `--reload`, el fallo entra en cuanto se inyecta y el arreglo en cuanto se deshace. La sonda
 apunta la hora de cada cambio de estado: de ahi salen los tiempos de cada ronda.
+
+Una correccion que salio en la ronda 2: `--reload` solo vigila los ficheros `.py`. Un dato, como
+el plan, se lee al arrancar, y cambiarlo no basta: hay que reiniciar el servicio, igual que en
+produccion habria que volver a desplegar.
+
+## Prueba de la reversion (2026-12-23)
+
+Desde Actions, "Revertir despliegue" a `fe81ae4` tardo 81 s y la vuelta a `bebc46c`, 41 s.
+Detalle y hallazgos en `reversion.md`.
+
+## Rondas (2026-12-23)
+
+Detalle completo en `mttr.md`.
+
+| Ronda | Fallo inyectado | Como se encontro | Como se resolvio | MTTR |
+|---|---|---|---|---|
+| 1, sin triaje | `float` en lugar de `Decimal` en `nota_media_ponderada` | la sonda (500 en expedientes) y la traza de uvicorn (`'float' object has no attribute 'as_tuple'`) | se deshizo el `float(...)`; uvicorn recargo solo | 9 min 41 s |
+| 2, con triaje | los creditos de SIS101 como texto en `PLAN-2024.json` | la traza (`InvalidOperation` al convertir creditos) y el patron de triaje (tres caminos con un `str` donde va un numero) | SIS101 volvio a 6 y se reinicio el servicio | 18 min 53 s |
+
+En las dos rondas se trabajo con tres terminales: el servicio (logs JSON y trazas), la sonda y el
+diagnostico (tests y, en la ronda 2, el agente de triaje), ademas de `/metricas`.
+
+## Cierre de S7
+
+| Tarea | Donde esta |
+|---|---|
+| 1. Despliegue con reversion | job "Despliegue en Render" en `ci.yml`, `revertir.yml`, `herramientas/desplegar.py` y `reversion.md` (reversion probada) |
+| 2. Observabilidad | `src/aula/observabilidad.py`: logs JSON, `/metricas` y `/salud` con version |
+| 3. Fallo del catalogo | `catalogo_fallos.md`; en solitario, el asistente hace de inyector |
+| 4. Dos rondas | la ronda 1 sin triaje y la ronda 2 con triaje, en el entorno de incidentes, vigiladas por `herramientas/sonda.py` |
+| 5. MTTR y retrospectiva | `mttr.md` |
+
+Servicio: https://agentic-devops-aulaseed.onrender.com/salud
+
+**Problemas y soluciones:**
+
+| Problema | Solucion |
+|---|---|
+| Render no despliega solo los servicios basados en imagen | deploy hook con `imgURL`, llamada desde el CI |
+| La imagen no llevaba expedientes (estan en `.gitignore`) | se generan en el build con `generar_corpus.py` |
+| Los bots podrian hacer crecer las metricas sin limite | las rutas que no existen se cuentan juntas como `(sin ruta)` |
+| El historial de Deployments engana en las reversiones | la fuente de verdad es `/salud` |
+| El log del job salia con la misma hora en todas las lineas | `desplegar.py` vacia la salida linea a linea |
+| `--reload` no vigila los datos | tras cambiar un dato se reinicia el servicio |
+
+**Pendientes, fuera de S7:**
+- Un test que detecte el redondeo por asignatura: hoy pasa la suite y cambia 7 de 500 medias
+  (fallo 5 del catalogo).
+- El agente de triaje no relaciona fallos con ficheros de datos.
+- La imagen se ejecuta como root, con versiones sin fijar.
+- Las acciones de los workflows no estan fijadas a un sha y usan Node 20, ya obsoleto.
+- Las 8 vulnerabilidades de `pip-audit`, pendientes desde S6.
