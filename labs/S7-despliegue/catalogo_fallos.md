@@ -9,7 +9,7 @@ diagnosticar.
 
 | # | Fallo | Como se inyecta | Tests | Servicio | Triaje | Apto |
 |---|---|---|---|---|---|---|
-| 1 | Dato del plan corrupto | los creditos de una asignatura de `PLAN-2024.json` pasan a ser texto | 40 fallan | 500 solo para los estudiantes con esa asignatura | regresion | si, si afecta a EST-0001 |
+| 1 | Dato del plan corrupto | los creditos de una asignatura de `PLAN-2024.json` pasan a ser texto | de 3 a 40 fallan, segun la asignatura | 500 solo para los estudiantes con esa asignatura | regresion, pero senala codigo y no el dato | si, si afecta a EST-0001 |
 | 2 | Regresion de tipo | un calculo devuelve `float` en lugar de `Decimal` | 6 fallan | 500 en `/expedientes` | regresion | si |
 | 3 | Fichero ausente | falta un fichero de datos que se lee al arrancar | 3 errores | no arranca | error de entorno | si |
 | 4 | Import roto | se renombra una funcion que otro modulo importa | 4 errores | no arranca | error de coleccion | si |
