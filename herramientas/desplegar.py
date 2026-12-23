@@ -114,4 +114,7 @@ def principal(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # En el CI la salida no es una terminal y Python la guardaria hasta el final: asi cada linea
+    # sale en el log del job en cuanto se escribe, con su hora.
+    sys.stdout.reconfigure(line_buffering=True)
     sys.exit(principal())

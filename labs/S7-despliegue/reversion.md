@@ -5,7 +5,10 @@ Como volver a la version anterior del servicio en Render si un despliegue sale m
 ## Que hay desplegado
 
 - `GET <AULA_URL>/salud` devuelve `"version"`: el sha del commit de `main` cuya imagen se ejecuta.
-- En GitHub, **Environments → produccion** guarda el historial: cada despliegue con su commit.
+  **Es la fuente de verdad.**
+- En GitHub, **Environments → produccion** guarda el historial de despliegues. Ojo: en una
+  reversion apunta el commit desde el que se lanzo el workflow (el ultimo de `main`), no la version
+  que se desplego. Lo que corre lo dice `/salud`.
 - Cada merge a `main` publica su imagen como `ghcr.io/cesarsanzizquierdo/agentic-devops-lab:<sha>`.
   Revertir es desplegar una imagen que ya existe, sin recompilar nada.
 
@@ -46,6 +49,20 @@ Solo se puede volver a versiones cuya imagen devuelve su sha en `/salud`, que so
 desde este cambio. Con una imagen anterior, la prueba de humo nunca veria su version y el workflow
 saldria en rojo aunque el servicio funcionara.
 
-## Prueba real
+## Prueba real (2026-12-23)
 
-Pendiente: se hara cuando haya dos versiones desplegadas con `/salud` versionado.
+Con Render ejecutando `bebc46c` (merge del PR #46), se lanzo la opcion A dos veces desde Actions:
+
+| Paso | Desde "Run workflow" hasta OK | Consultas a `/salud` |
+|---|---|---|
+| Ida a `fe81ae4` (merge del PR #45) | **81 s** | 4: tres veces `bebc46c` y a la cuarta `fe81ae4` |
+| Vuelta a `bebc46c` | **41 s** | 3: dos veces `fe81ae4` y a la tercera `bebc46c` |
+
+Al final, `/salud` devolvia `bebc46c`. Volver a una version anterior cuesta menos de minuto y
+medio. La ida tardo mas porque el servicio acababa de despertar del plan gratuito.
+
+**Dos hallazgos de la prueba:**
+- El historial de Deployments apunta el commit del workflow y no la imagen desplegada: aclarado
+  arriba.
+- En el log del job todas las lineas salian con la misma hora, porque Python no vaciaba la salida
+  hasta terminar. `desplegar.py` ahora escribe cada linea en cuanto la tiene.
